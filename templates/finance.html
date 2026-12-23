@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Specific Finance styles for audit cards and payment indicators */
+    .card-audit-sold { background: linear-gradient(45deg, #28a745, #218838); color: white; }
+    .card-audit-money { background: linear-gradient(45deg, #007bff, #0062cc); color: white; }
+    .table-net-column { background-color: #e9ecef; font-weight: bold; }
+    .btn-mark-paid { font-size: 0.75rem; padding: 0.25rem 0.5rem; }
+</style>
+
+<div class="mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="fas fa-file-invoice-dollar mr-2"></i>Finance Audit Dashboard</h3>
+    </div>
+
+    <!-- Audit Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 card-audit-sold">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase" style="opacity: 0.9;">Total Net Sold (Audit)</h6>
+                    <h2 class="mb-0">{{ "%.2f"|format(total_net_sold) }} Items</h2>
+                    <small>Delivered qty minus returns</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 card-audit-money">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase" style="opacity: 0.9;">Total Money (Audit)</h6>
+                    <h2 class="mb-0">{{ "{:,.2f}".format(delivered_orders|sum(attribute='total_money')) }} ETB</h2>
+                    <small>Based on current prices</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body">
+            <form method="GET" class="form-row align-items-end">
+                <div class="col-md-4">
+                    <label class="small fw-bold">Voucher Number</label>
+                    <input type="text" name="search_voucher" class="form-control" placeholder="Search Voucher #..." value="{{ search_voucher }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="small fw-bold">Date</label>
+                    <input type="date" name="search_date" class="form-control" value="{{ search_date }}">
+                </div>
+                <div class="col-md-4 mt-2 mt-md-0">
+                    <button type="submit" class="btn btn-primary">Update Audit</button>
+                    <a href="/finance" class="btn btn-outline-secondary ml-2">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delivered Orders Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Voucher #</th>
+                            <th>Customer</th>
+                            <th>Details</th>
+                            <th class="text-center">Ordered</th>
+                            <th class="text-center text-warning">Returns</th>
+                            <th class="text-center">Net</th>
+                            <th>Total Money</th> 
+                            <th class="text-center">Payment</th> 
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in delivered_orders %} 
+                        <tr>
+                            <td><small>{{ o.date.strftime('%Y-%m-%d') }}</small></td>
+                            <td class="fw-bold text-primary">{{ o.voucher_no or 'N/A' }}</td>
+                            <td><strong>{{ o.customer.name }}</strong></td>
+                            <td>
+                                <small>{{ o.grade }} ({{ o.color }})</small>
+                                {% if o.packaging and o.packaging != 'N/A' %}
+                                    <br><span class="badge badge-light border" style="font-size: 0.65rem;">{{ o.packaging }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ o.quantity_ordered }}</td>
+                            <td class="text-danger text-center">-{{ o.return_qty or 0 }}</td>
+                            <td class="text-center table-net-column">{{ o.delivered_qty or 0 }}</td>
+                            <td class="fw-bold text-success">
+                                {{ "{:,.2f}".format(o.total_money) if o.total_money else "0.00" }} <small>ETB</small>
+                            </td>
+                            <td class="text-center">
+                                {% if o.payment_status == 'Paid' %}
+                                    <span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> PAID</span>
+                                {% else %}
+                                    <form action="/finance/mark_paid/{{ o.id }}" method="POST">
+                                        <button type="submit" class="btn btn-danger btn-mark-paid shadow-sm">
+                                            Mark Paid
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if not delivered_orders %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">No delivered orders found for this selection.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
