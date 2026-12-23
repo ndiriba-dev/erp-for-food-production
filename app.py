@@ -8,7 +8,7 @@ from flask_bcrypt import Bcrypt
 app = Flask(__name__)
 bcrypt = Bcrypt(app)
 
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY') or 'k3y_bak3ry_injera_2026_safe'
+
 basedir = os.path.abspath(os.path.dirname(__file__))
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'bakery.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
